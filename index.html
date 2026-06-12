@@ -402,14 +402,6 @@
       «Nuevo relevamiento» en la última pestaña para descartarlo.
     </div>
 
-    <!-- Configuración del backend (solo visible si no está configurado) -->
-    <div class="config-bar" id="config-backend">
-      <b>⚙ Configuración del backend</b><br>
-      Pegá la URL de tu Google Apps Script desplegado:
-      <input type="url" id="backend-url" placeholder="https://script.google.com/macros/s/XXXX/exec"
-             value="" oninput="saveBackendUrl(this.value)">
-    </div>
-
     <div class="card">
       <div class="card-title">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -779,11 +771,8 @@ async function restoreDraft() {
 // ═══════════════════════════════════════════════════════════════════
 //  INICIALIZACIÓN
 // ═══════════════════════════════════════════════════════════════════
-const savedUrl = localStorage.getItem('backendUrl') || '';
-document.getElementById('backend-url').value = savedUrl;
-if (savedUrl) document.getElementById('config-backend').style.display = 'none';
-
-function saveBackendUrl(v) { localStorage.setItem('backendUrl', v.trim()); }
+// URL del backend (Google Apps Script desplegado como aplicación web)
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbwhvgIB_OTj_k7UZAEWr3sM74n8Wx3DaAlfh-C7cbwbp5j305SWG9HR0ZszccOLD5qy/exec';
 
 (async function init() {
   const restored = await restoreDraft();
@@ -796,7 +785,7 @@ function saveBackendUrl(v) { localStorage.setItem('backendUrl', v.trim()); }
   renderCola();
   updateNet();
   // Si hay conexión y backend configurado, intenta sincronizar pendientes al abrir
-  if (navigator.onLine && savedUrl) {
+  if (navigator.onLine) {
     const pend = (await idbAll('cola').catch(() => [])).filter(i => i.estado === 'pendiente');
     if (pend.length) sincronizar(true);
   }
@@ -1221,7 +1210,7 @@ async function guardarRelevamiento() {
   document.getElementById('draft-bar').classList.remove('show');
   showToast('✓ Relevamiento guardado', 'success');
   renderCola();
-  if (navigator.onLine && (localStorage.getItem('backendUrl') || '')) sincronizar(true);
+  if (navigator.onLine) sincronizar(true);
 }
 
 async function renderCola() {
@@ -1264,15 +1253,7 @@ async function eliminarDeCola(uuid) {
 let syncing = false;
 async function sincronizar(silencioso) {
   if (syncing) return;
-  const url = localStorage.getItem('backendUrl') || '';
-  if (!url) {
-    if (!silencioso) {
-      showToast('⚠ Configurá la URL del backend en la primera pestaña', 'error', 4000);
-      goTab(0);
-      document.getElementById('config-backend').style.display = 'block';
-    }
-    return;
-  }
+  const url = BACKEND_URL;
   if (!navigator.onLine) {
     if (!silencioso) showToast('Sin conexión. Se sincronizará cuando vuelva la señal.', '', 4000);
     return;
@@ -1350,3 +1331,4 @@ function showToast(msg, type='', duration=3000) {
 </script>
 </body>
 </html>
+
